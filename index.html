@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon City Rider | ChillForge Games</title>
+    
+    <script type='text/javascript' src='//your-ad-code.js'></script>
+
+    <style>
+        body { margin: 0; background: #050505; color: #0ff; font-family: 'Courier New', monospace; overflow: hidden; touch-action: none; text-align: center; }
+        canvas { background: #000; display: block; margin: 0 auto; border: 2px solid #0ff; box-shadow: 0 0 20px #0ff; }
+        .ui { position: absolute; top: 10px; width: 100%; pointer-events: none; }
+        #score { font-size: 24px; font-weight: bold; text-shadow: 0 0 10px #0ff; }
+        .controls { position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: space-around; pointer-events: auto; }
+        .btn { width: 80px; height: 80px; background: rgba(0, 255, 255, 0.2); border: 2px solid #0ff; border-radius: 50%; color: #0ff; font-size: 30px; line-height: 80px; }
+    </style>
+</head>
+<body>
+
+    <div class="ui"><div id="score">SCORE: 0</div></div>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="controls">
+        <div class="btn" id="leftBtn">◀</div>
+        <div class="btn" id="rightBtn">▶</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+
+        // Set canvas to mobile size
+        canvas.width = window.innerWidth > 400 ? 400 : window.innerWidth - 20;
+        canvas.height = window.innerHeight - 150;
+
+        let score = 0;
+        let gameActive = true;
+        let speed = 5;
+
+        // Bike Object
+        const bike = { x: canvas.width / 2 - 15, y: canvas.height - 80, w: 30, h: 60, color: "#0ff" };
+
+        // Traffic Vehicles
+        const vehicles = [];
+        function spawnVehicle() {
+            if(!gameActive) return;
+            const x = Math.random() * (canvas.width - 40);
+            vehicles.push({ x: x, y: -100, w: 40, h: 70, color: "#f0f" });
+            setTimeout(spawnVehicle, Math.max(500, 1500 - (score * 5)));
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            vehicles.forEach((v, index) => {
+                v.y += speed;
+                // Collision Detection
+                if (bike.x < v.x + v.w && bike.x + bike.w > v.x && bike.y < v.y + v.h && bike.y + bike.h > v.y) {
+                    gameActive = false;
+                    alert("WRECKED! Score: " + score);
+                    location.reload();
+                }
+                // Score increment
+                if (v.y > canvas.height) {
+                    vehicles.splice(index, 1);
+                    score += 10;
+                    scoreEl.innerText = "SCORE: " + score;
+                    if(score % 100 === 0) speed += 0.5;
+                }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Road Lines (Neon)
+            ctx.strokeStyle = "#111";
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0); ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+
+            // Draw Bike
+            ctx.fillStyle = bike.color;
+            ctx.shadowBlur = 15; ctx.shadowColor = "#0ff";
+            ctx.fillRect(bike.x, bike.y, bike.w, bike.h);
+
+            // Draw Vehicles
+            ctx.shadowBlur = 10; ctx.shadowColor = "#f0f";
+            vehicles.forEach(v => {
+                ctx.fillStyle = v.color;
+                ctx.fillRect(v.x, v.y, v.w, v.h);
+            });
+
+            requestAnimationFrame(() => { update(); draw(); });
+        }
+
+        // Mobile Controls
+        document.getElementById("leftBtn").ontouchstart = () => { if(bike.x > 0) bike.x -= 40; };
+        document.getElementById("rightBtn").ontouchstart = () => { if(bike.x < canvas.width - bike.w) bike.x += 40; };
+
+        spawnVehicle();
+        draw();
+    </script>
+</body>
+</html>
